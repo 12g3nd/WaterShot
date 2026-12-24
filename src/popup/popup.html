@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WaterShot</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="header">
+    <img src="icons/icon-32.png" alt="WaterShot" class="logo" />
+    <div>
+      <h1>WaterShot</h1>
+      <p class="subtitle">Capture · Local OCR · Agent PDF</p>
+    </div>
+  </header>
+
+  <main class="actions">
+    <div class="section-label">Capture to Result Tab</div>
+    <button class="btn primary" data-mode="full" data-action="result">
+      <span class="btn-title">Capture Full Page</span>
+      <kbd>Alt+Shift+1</kbd>
+    </button>
+    <button class="btn" data-mode="visible" data-action="result">
+      <span class="btn-title">Capture Visible Area</span>
+      <kbd>Alt+Shift+2</kbd>
+    </button>
+    <button class="btn" data-mode="selection" data-action="result">
+      <span class="btn-title">Capture Selected Region</span>
+      <kbd>Alt+Shift+3</kbd>
+    </button>
+
+    <div class="divider"></div>
+    <div class="section-label">Quick Actions</div>
+    <button class="btn accent" data-mode="full" data-action="quick-pdf">
+      <span class="btn-title">Full Page → Agent PDF</span>
+      <span class="pill">Searchable</span>
+    </button>
+    <button class="btn accent" data-mode="selection" data-action="quick-ocr">
+      <span class="btn-title">Selected Region → Local OCR</span>
+      <span class="pill">Offline</span>
+    </button>
+  </main>
+
+  <div id="status" class="status hidden"></div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

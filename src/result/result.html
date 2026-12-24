@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WaterShot — Result</title>
+  <link rel="stylesheet" href="result.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon-32.png" alt="WaterShot" class="logo" />
+      <div class="meta">
+        <h1 id="page-title">Loading capture...</h1>
+        <div class="meta-sub">
+          <a id="page-url" href="#" target="_blank" rel="noopener noreferrer"></a>
+          <span id="capture-stats" class="badge"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="export-bar">
+      <div class="pdf-group">
+        <select id="pdf-layout" title="PDF Page Layout">
+          <option value="letter" selected>Letter (Agent)</option>
+          <option value="a4">A4 (Agent)</option>
+          <option value="single">Single Page</option>
+        </select>
+        <label class="checkbox-label" title="Run local OCR on images/canvases and merge into PDF text layer">
+          <input type="checkbox" id="pdf-include-ocr" />
+          <span>+OCR</span>
+        </label>
+        <button id="btn-save-pdf" class="btn primary">Save Agent PDF</button>
+      </div>
+      <button id="btn-save-png" class="btn">PNG</button>
+      <button id="btn-save-jpeg" class="btn">JPEG</button>
+      <button id="btn-copy-img" class="btn">Copy Image</button>
+      <button id="btn-run-ocr" class="btn accent">Run Local OCR</button>
+      <button id="btn-print" class="btn">Print</button>
+    </div>
+  </header>
+
+  <div class="editbar">
+    <div class="tool-group">
+      <span class="group-label">Tools:</span>
+      <button class="tool-btn active" data-tool="view">View</button>
+      <button class="tool-btn" data-tool="crop">Crop</button>
+      <button class="tool-btn" data-tool="redact-black">Redact (Black)</button>
+      <button class="tool-btn" data-tool="redact-blur">Redact (Blur)</button>
+    </div>
+    <div class="tool-group">
+      <button id="btn-undo-redact" class="tool-btn" disabled>Undo Redact</button>
+      <button id="btn-reset-edits" class="tool-btn" disabled>Reset Edits</button>
+    </div>
+    <div class="tool-group right">
+      <span id="toast" class="toast hidden"></span>
+      <button id="btn-toggle-panel" class="tool-btn">Text / OCR Panel</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <main class="canvas-stage" id="canvas-stage">
+      <div class="canvas-wrapper" id="canvas-wrapper">
+        <canvas id="preview-canvas"></canvas>
+        <div id="drag-overlay" class="drag-overlay hidden"></div>
+      </div>
+    </main>
+
+    <aside class="side-panel" id="side-panel">
+      <div class="panel-header">
+        <div class="panel-tabs">
+          <button class="panel-tab active" data-tab="ocr">Local OCR</button>
+          <button class="panel-tab" data-tab="dom">DOM Text</button>
+        </div>
+        <select id="ocr-lang" title="OCR Language">
+          <option value="eng" selected>English (Offline)</option>
+          <option value="spa">Spanish (CDN)</option>
+          <option value="fra">French (CDN)</option>
+          <option value="deu">German (CDN)</option>
+        </select>
+      </div>
+
+      <div id="ocr-progress-wrap" class="progress-wrap hidden">
+        <div id="ocr-progress-label" class="progress-label">Initializing...</div>
+        <div class="progress-track">
+          <div id="ocr-progress-bar" class="progress-bar"></div>
+        </div>
+      </div>
+
+      <div class="panel-actions">
+        <button id="btn-copy-text" class="btn small">Copy Text</button>
+        <button id="btn-dl-txt" class="btn small">Save .txt</button>
+        <button id="btn-dl-md" class="btn small">Save .md</button>
+        <span id="ocr-confidence" class="confidence-pill hidden"></span>
+      </div>
+
+      <textarea
+        id="text-output"
+        class="text-output"
+        placeholder="Click 'Run Local OCR' to extract text offline via Tesseract.js WASM, or switch to the 'DOM Text' tab for instant live-DOM text."
+        spellcheck="false"
+      ></textarea>
+    </aside>
+  </div>
+
+  <script type="module" src="result.js"></script>
+</body>
+</html>
