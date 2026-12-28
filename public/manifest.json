@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "WaterShot",
   "short_name": "WaterShot",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Full-page, visible, and region webpage screenshots with local offline OCR and agent-readable searchable PDFs.",
   "icons": {
     "16": "icons/icon-16.png",

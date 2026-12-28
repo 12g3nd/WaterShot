@@ -7,6 +7,7 @@ import {
   filterAndTransformOverlays,
   mergeDomAndOcrWords,
   sanitizeForWinAnsi,
+  splitLineIntoRuns,
 } from '../src/pdf/pdf-generator';
 import type { CaptureMetadata, DomLink, DomTextWord, RedactionRect } from '../src/shared/types';
 
@@ -60,6 +61,14 @@ describe('mergeDomAndOcrWords', () => {
     ];
     const merged = mergeDomAndOcrWords(dom, ocr);
     expect(merged.map((w) => w.text)).toEqual(['Heading', 'DiagramLabel']);
+  });
+});
+
+describe('splitLineIntoRuns', () => {
+  it('separates side-by-side columns but keeps normally spaced words together', () => {
+    const word = (text: string, x: number): DomTextWord => ({ text, x, y: 10, width: 50, height: 20 });
+    const runs = splitLineIntoRuns([word('Left', 0), word('column', 56), word('Right', 300), word('column', 356)]);
+    expect(runs.map((r) => r.map((w) => w.text).join(' '))).toEqual(['Left column', 'Right column']);
   });
 });
 

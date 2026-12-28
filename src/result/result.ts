@@ -54,6 +54,7 @@ let activeTab: ActiveTab = 'ocr';
 let cropRect: Rect | null = null;
 let redactions: RedactionRect[] = [];
 let ocrResult: OcrResult | null = null;
+let ocrEditsKey = '';
 let toastTimer: number | null = null;
 
 function showToast(msg: string, isError = false): void {
@@ -110,6 +111,22 @@ function formatDomWordsAsText(words: DomTextWord[]): string {
     .join('\n');
 }
 
+function currentEditsKey(): string {
+  return JSON.stringify([cropRect, redactions]);
+}
+
+/**
+ * OCR text for display/export. Once crop or redactions change after OCR ran, rebuild it from the
+ * surviving words so redacted text never remains in the panel, clipboard, .txt or .md.
+ */
+function currentOcrText(): string {
+  if (!ocrResult) return '';
+  if (currentEditsKey() === ocrEditsKey) return ocrResult.text;
+  return formatDomWordsAsText(
+    filterAndTransformOverlays(ocrResult.words, [], cropRect, redactions).words
+  );
+}
+
 function renderCanvas(): void {
   if (!originalBitmap) return;
   const sx = cropRect ? cropRect.x : 0;
@@ -163,6 +180,8 @@ function renderCanvas(): void {
     statsEl.textContent = `${canvas.width} × ${canvas.height}px · ${words.length} words · ${links.length} links`;
     if (activeTab === 'dom') {
       textOutputEl.value = formatDomWordsAsText(words);
+    } else if (ocrResult) {
+      textOutputEl.value = currentOcrText();
     }
   }
 }
@@ -182,7 +201,7 @@ function setActiveTab(tab: ActiveTab): void {
   });
 
   if (tab === 'ocr') {
-    textOutputEl.value = ocrResult?.text ?? '';
+    textOutputEl.value = currentOcrText();
     ocrConfidenceEl.classList.toggle('hidden', !ocrResult);
   } else if (capture) {
     const { words } = filterAndTransformOverlays(
@@ -306,6 +325,7 @@ async function handleRunOcr(): Promise<OcrResult | null> {
 
   try {
     const lang = ocrLangEl.value || 'eng';
+    const editsKey = currentEditsKey();
     const res = await runLocalOcr(canvas, lang, (status, progress) => {
       ocrProgressLabel.textContent = `${status} (${Math.round(progress * 100)}%)`;
       ocrProgressBar.style.width = `${Math.round(progress * 100)}%`;
@@ -319,7 +339,8 @@ async function handleRunOcr(): Promise<OcrResult | null> {
       words: res.words.map((w) => ({ ...w, x: w.x + offX, y: w.y + offY })),
     };
 
-    textOutputEl.value = res.text;
+    ocrEditsKey = editsKey;
+    textOutputEl.value = currentOcrText();
     ocrConfidenceEl.textContent = `${res.confidence}% conf`;
     ocrConfidenceEl.classList.remove('hidden');
     showToast(`OCR complete (${res.words.length} words)`);

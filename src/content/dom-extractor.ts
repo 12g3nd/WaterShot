@@ -73,10 +73,15 @@ function collectTextNodes(root: Node, out: Text[]): void {
   }
 }
 
-function getAncestorClipRect(el: Element): Rect | null {
+/**
+ * Clip rect imposed by overflow ancestors strictly inside `root`. The root itself is excluded:
+ * for inner scroll containers its whole scrolled content is captured, not just the visible part.
+ */
+function getAncestorClipRect(el: Element, root: Element): Rect | null {
+  if (el === root) return null;
   let clip: Rect | null = null;
   let cur = el.parentElement;
-  while (cur && cur !== document.documentElement && cur !== document.body) {
+  while (cur && cur !== root && cur !== document.documentElement && cur !== document.body) {
     const cs = window.getComputedStyle(cur);
     const ox = cs.overflowX;
     const oy = cs.overflowY;
@@ -127,7 +132,7 @@ export function extractDomText(
 
     const cs = window.getComputedStyle(parent);
     const fontSizeCss = parseFloat(cs.fontSize) || 14;
-    const clipRect = getAncestorClipRect(parent);
+    const clipRect = getAncestorClipRect(parent, root);
     if (clipRect && (clipRect.width <= 0 || clipRect.height <= 0)) continue;
 
     const raw = textNode.textContent ?? '';
@@ -216,7 +221,7 @@ export function extractDomLinks(
     if (!/^(https?:|mailto:|tel:)/i.test(href)) continue;
     if (isHiddenByStyle(a)) continue;
 
-    const clipRect = getAncestorClipRect(a);
+    const clipRect = getAncestorClipRect(a, root);
     const clientRects = a.getClientRects();
     const collected: Rect[] = [];
 

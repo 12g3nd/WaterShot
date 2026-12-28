@@ -152,6 +152,26 @@ export function mergeDomAndOcrWords(domWords: DomTextWord[], ocrWords?: DomTextW
 }
 
 /**
+ * Split a visual line (sorted left-to-right) at wide gaps, so side-by-side columns become
+ * separate text runs instead of one string that drifts over its neighbours.
+ */
+export function splitLineIntoRuns(line: DomTextWord[]): DomTextWord[][] {
+  const runs: DomTextWord[][] = [];
+  let right = 0;
+  for (const w of line) {
+    const run = runs[runs.length - 1];
+    if (run && w.x - right <= Math.max(run[0].height, w.height)) {
+      run.push(w);
+      right = Math.max(right, w.x + w.width);
+    } else {
+      runs.push([w]);
+      right = w.x + w.width;
+    }
+  }
+  return runs;
+}
+
+/**
  * Compute page slicing geometry for Letter, A4, or Single-Continuous layout.
  */
 export function computePageSlices(
@@ -318,17 +338,24 @@ export async function buildAgentPdfFromSlices(
         lines.push([w]);
       }
 
-      for (const line of lines) {
-        line.sort((a, b) => a.x - b.x);
-        const lineText = sanitizeForWinAnsi(line.map((w) => w.text).join(' ')).trim();
+      const runs = lines.flatMap((line) => splitLineIntoRuns(line.sort((a, b) => a.x - b.x)));
+      for (const run of runs) {
+        const lineText = sanitizeForWinAnsi(run.map((w) => w.text).join(' ')).trim();
         if (!lineText) continue;
 
-        const first = line[0];
+        const first = run[0];
         const relY = first.y - slice.sliceTopPx;
         const heightPt = Math.max(4, first.height * layoutGeom.scalePtPerPx);
-        const fontSize = Math.max(
+        const nominalSize = Math.max(
           4,
           Math.min(48, (first.fontSize ? first.fontSize * layoutGeom.scalePtPerPx : heightPt * 0.85))
+        );
+        // Shrink to the run's on-page width so Helvetica never spills into the next column
+        const runWidthPt =
+          (Math.max(...run.map((w) => w.x + w.width)) - first.x) * layoutGeom.scalePtPerPx;
+        const fontSize = Math.max(
+          1,
+          nominalSize * Math.min(1, runWidthPt / font.widthOfTextAtSize(lineText, nominalSize))
         );
         const xPt = imgLeftPt + Math.max(0, first.x * layoutGeom.scalePtPerPx);
         const yPt = imgTopPt - (relY * layoutGeom.scalePtPerPx + heightPt * 0.85);
