@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/icons/icon-128.png" alt="WaterShot Logo" width="84" height="84" />
   <h1>WaterShot</h1>
-  <p><strong>Full-page webpage screenshots, 100% offline local OCR, and agent-readable searchable PDFs for Firefox.</strong></p>
+  <p><strong>Full-page webpage screenshots, local OCR (offline for English), and agent-readable searchable PDFs for Firefox.</strong></p>
 
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-0284C7?style=flat-square" alt="Firefox MV3" />
@@ -16,7 +16,7 @@
 
 - **Flexible Capture** — Full Page (with SPA scroll-container detection and sticky/fixed element handling), Visible Area, and Drag-to-Select Region.
 - **Agent-Readable PDFs** — Paginated **Letter / A4** (or Single Page) PDFs with an invisible reading-order text layer (`3 Tr`), source URL/title/timestamp metadata, and direct clickable links—built for both humans and AI agents (Claude, Codex, Antigravity, `pypdf`, `pdftotext`).
-- **100% Offline Local OCR** — Bundled Tesseract.js WASM worker, core, and English model (`eng.traineddata.gz`) with zero cloud calls. Export extracted text as `.txt` or agent-ready `.md` frontmatter, or inspect instant live **DOM Text**.
+- **Local OCR** — Runs on your machine with a bundled Tesseract.js WASM worker and core, so captures are never uploaded. English works fully offline with its bundled model (`eng.traineddata.gz`); Spanish, French, and German download their language data from the jsDelivr CDN on first use. Export extracted text as `.txt` or agent-ready `.md` frontmatter, or inspect instant live **DOM Text**.
 - **Result Tab Editing** — Crop and Redact (**Black Box** or **Blur**). Redactions strip overlapping text and links from the invisible PDF layer so sensitive data never leaks.
 
 ## Shortcuts
