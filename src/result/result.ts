@@ -38,6 +38,7 @@ const btnTogglePanel = document.getElementById('btn-toggle-panel') as HTMLButton
 const sidePanelEl = document.getElementById('side-panel') as HTMLElement;
 
 const ocrLangEl = document.getElementById('ocr-lang') as HTMLSelectElement;
+const ocrControlsEl = document.getElementById('ocr-controls') as HTMLDivElement;
 const ocrProgressWrap = document.getElementById('ocr-progress-wrap') as HTMLDivElement;
 const ocrProgressLabel = document.getElementById('ocr-progress-label') as HTMLDivElement;
 const ocrProgressBar = document.getElementById('ocr-progress-bar') as HTMLDivElement;
@@ -50,7 +51,7 @@ const btnDlMd = document.getElementById('btn-dl-md') as HTMLButtonElement;
 let capture: StoredCapture | null = null;
 let originalBitmap: ImageBitmap | null = null;
 let activeTool: ActiveTool = 'view';
-let activeTab: ActiveTab = 'ocr';
+let activeTab: ActiveTab = 'dom';
 let cropRect: Rect | null = null;
 let redactions: RedactionRect[] = [];
 let ocrResult: OcrResult | null = null;
@@ -63,6 +64,24 @@ function showToast(msg: string, isError = false): void {
   toastEl.classList.remove('hidden');
   if (toastTimer !== null) window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => toastEl.classList.add('hidden'), 3500);
+}
+
+function updateTextActions(): void {
+  const empty = !textOutputEl.value;
+  btnCopyText.disabled = empty;
+  btnDlTxt.disabled = empty;
+  btnDlMd.disabled = empty;
+}
+
+function setText(text: string): void {
+  textOutputEl.value = text;
+  updateTextActions();
+}
+
+function setPanelOpen(open: boolean): void {
+  sidePanelEl.classList.toggle('hidden', !open);
+  btnTogglePanel.textContent = open ? 'Hide text' : 'Show text';
+  btnTogglePanel.setAttribute('aria-expanded', String(open));
 }
 
 function sanitizeFilename(title: string): string {
@@ -179,9 +198,9 @@ function renderCanvas(): void {
     );
     statsEl.textContent = `${canvas.width} × ${canvas.height}px, ${words.length} words, ${links.length} links`;
     if (activeTab === 'dom') {
-      textOutputEl.value = formatDomWordsAsText(words);
+      setText(formatDomWordsAsText(words));
     } else if (ocrResult) {
-      textOutputEl.value = currentOcrText();
+      setText(currentOcrText());
     }
   }
 }
@@ -189,7 +208,7 @@ function renderCanvas(): void {
 function setActiveTool(tool: ActiveTool): void {
   activeTool = tool;
   document.querySelectorAll<HTMLButtonElement>('.tool-btn[data-tool]').forEach((b) => {
-    b.classList.toggle('active', b.dataset.tool === tool);
+    b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
   });
   wrapperEl.classList.toggle('crosshair', tool !== 'view');
 }
@@ -197,11 +216,14 @@ function setActiveTool(tool: ActiveTool): void {
 function setActiveTab(tab: ActiveTab): void {
   activeTab = tab;
   document.querySelectorAll<HTMLButtonElement>('.panel-tab').forEach((b) => {
-    b.classList.toggle('active', b.dataset.tab === tab);
+    b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
   });
+  ocrControlsEl.classList.toggle('hidden', tab !== 'ocr');
+  textOutputEl.placeholder =
+    tab === 'ocr' ? 'No text read from the image yet' : 'No selectable text in this capture';
 
   if (tab === 'ocr') {
-    textOutputEl.value = currentOcrText();
+    setText(currentOcrText());
     ocrConfidenceEl.classList.toggle('hidden', !ocrResult);
   } else if (capture) {
     const { words } = filterAndTransformOverlays(
@@ -210,7 +232,7 @@ function setActiveTab(tab: ActiveTab): void {
       cropRect,
       redactions
     );
-    textOutputEl.value = formatDomWordsAsText(words);
+    setText(formatDomWordsAsText(words));
     ocrConfidenceEl.classList.add('hidden');
   }
 }
@@ -286,7 +308,7 @@ window.addEventListener('mouseup', (e) => {
       style,
     });
     renderCanvas();
-    showToast('Redacted (pixels + PDF text/links stripped)');
+    showToast('Redacted, including text and links in the PDF');
   }
 });
 
@@ -312,13 +334,13 @@ btnResetEdits.addEventListener('click', () => {
 });
 
 btnTogglePanel.addEventListener('click', () => {
-  sidePanelEl.classList.toggle('collapsed');
+  setPanelOpen(sidePanelEl.classList.contains('hidden'));
 });
 
 // Export actions
 async function handleRunOcr(): Promise<OcrResult | null> {
   if (!capture) return null;
-  sidePanelEl.classList.remove('collapsed');
+  setPanelOpen(true);
   setActiveTab('ocr');
   btnRunOcr.disabled = true;
   ocrProgressWrap.classList.remove('hidden');
@@ -327,7 +349,7 @@ async function handleRunOcr(): Promise<OcrResult | null> {
     const lang = ocrLangEl.value || 'eng';
     const editsKey = currentEditsKey();
     const res = await runLocalOcr(canvas, lang, (status, progress) => {
-      ocrProgressLabel.textContent = `${status} (${Math.round(progress * 100)}%)`;
+      ocrProgressLabel.textContent = `${status.replace(/\.+$/, '')}, ${Math.round(progress * 100)}%`;
       ocrProgressBar.style.width = `${Math.round(progress * 100)}%`;
     });
 
@@ -340,10 +362,10 @@ async function handleRunOcr(): Promise<OcrResult | null> {
     };
 
     ocrEditsKey = editsKey;
-    textOutputEl.value = currentOcrText();
-    ocrConfidenceEl.textContent = `${res.confidence}% conf`;
+    setText(currentOcrText());
+    ocrConfidenceEl.textContent = `${res.confidence}% confidence`;
     ocrConfidenceEl.classList.remove('hidden');
-    showToast(`OCR complete (${res.words.length} words)`);
+    showToast(`Read ${res.words.length} words`);
     return ocrResult;
   } catch (err) {
     console.error('[WaterShot] OCR error:', err);
@@ -359,7 +381,7 @@ async function handleSavePdf(): Promise<void> {
   if (!capture) return;
   btnSavePdf.disabled = true;
   const origLabel = btnSavePdf.textContent;
-  btnSavePdf.textContent = 'Building PDF...';
+  btnSavePdf.textContent = 'Saving PDF';
 
   try {
     let extraOcrWords: DomTextWord[] | undefined = ocrResult?.words;
@@ -385,7 +407,7 @@ async function handleSavePdf(): Promise<void> {
 
     const filename = `${sanitizeFilename(capture.metadata.title)}.pdf`;
     downloadBlob(pdfBlob, filename);
-    showToast(`Saved agent-readable PDF (${layout})`);
+    showToast('Saved PDF');
   } catch (err) {
     console.error('[WaterShot] PDF error:', err);
     showToast(err instanceof Error ? err.message : 'PDF export failed', true);
@@ -429,7 +451,7 @@ btnCopyImg.addEventListener('click', async () => {
     showToast('Image copied to clipboard');
   } catch (err) {
     console.error('[WaterShot] Clipboard error:', err);
-    showToast('Clipboard write blocked — use Save PNG instead', true);
+    showToast('Firefox blocked the clipboard. Save a PNG instead.', true);
   }
 });
 
@@ -440,6 +462,8 @@ btnCopyText.addEventListener('click', async () => {
   await navigator.clipboard.writeText(textOutputEl.value);
   showToast('Text copied to clipboard');
 });
+
+textOutputEl.addEventListener('input', updateTextActions);
 
 btnDlTxt.addEventListener('click', () => {
   if (!capture || !textOutputEl.value) return;
@@ -471,23 +495,25 @@ async function init(): Promise<void> {
   const params = new URLSearchParams(window.location.search);
   const id = params.get('id');
   if (!id) {
-    titleEl.textContent = 'No capture ID provided';
+    titleEl.textContent = 'No capture to show';
     return;
   }
 
   capture = await getCapture(id);
   if (!capture) {
-    titleEl.textContent = 'Capture expired or not found';
+    titleEl.textContent = 'This capture is no longer stored';
     return;
   }
 
-  document.title = `WaterShot — ${capture.metadata.title}`;
+  document.title = `${capture.metadata.title} (WaterShot)`;
   titleEl.textContent = capture.metadata.title;
   urlEl.href = capture.metadata.url;
   urlEl.textContent = capture.metadata.url;
 
   originalBitmap = await createImageBitmap(capture.imageBlob);
   renderCanvas();
+  setActiveTab(capture.domWords.length > 0 ? 'dom' : 'ocr');
+  document.body.classList.remove('no-capture');
 
   // Trigger quick actions if launched from quick-pdf or quick-ocr
   if (capture.autoAction === 'pdf') {

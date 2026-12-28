@@ -7,7 +7,20 @@ function showError(message: string): void {
   statusEl.classList.remove('hidden');
 }
 
-document.querySelectorAll<HTMLButtonElement>('button[data-mode]').forEach((btn) => {
+const buttons = document.querySelectorAll<HTMLButtonElement>('button[data-mode]');
+
+// Exactly one action is current. It stays put while the cursor crosses the divider or padding, and
+// hovering also moves focus so Enter always runs the framed action.
+function setCurrent(btn: HTMLButtonElement): void {
+  buttons.forEach((b) => b.classList.toggle('current', b === btn));
+}
+
+buttons.forEach((btn) => {
+  btn.addEventListener('focus', () => setCurrent(btn));
+  btn.addEventListener('pointerenter', () => {
+    setCurrent(btn);
+    btn.focus({ preventScroll: true });
+  });
   btn.addEventListener('click', async () => {
     const mode = (btn.dataset.mode as CaptureMode) || 'full';
     const quickAction = (btn.dataset.action as QuickAction) || 'result';
@@ -41,3 +54,5 @@ document.querySelectorAll<HTMLButtonElement>('button[data-mode]').forEach((btn) 
     }
   });
 });
+
+buttons[0].focus();
