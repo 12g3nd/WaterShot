@@ -177,7 +177,7 @@ function renderCanvas(): void {
       cropRect,
       redactions
     );
-    statsEl.textContent = `${canvas.width} × ${canvas.height}px · ${words.length} words · ${links.length} links`;
+    statsEl.textContent = `${canvas.width} × ${canvas.height}px, ${words.length} words, ${links.length} links`;
     if (activeTab === 'dom') {
       textOutputEl.value = formatDomWordsAsText(words);
     } else if (ocrResult) {

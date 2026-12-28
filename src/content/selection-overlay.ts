@@ -31,7 +31,7 @@ export function selectRegionOverlay(): Promise<Rect | null> {
     });
 
     const hint = document.createElement('div');
-    hint.textContent = 'Drag to select region · Press Esc to cancel';
+    hint.textContent = 'Drag to select a region, or press Esc to cancel';
     Object.assign(hint.style, {
       position: 'fixed',
       top: '16px',

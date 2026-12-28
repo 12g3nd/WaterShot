@@ -1,6 +1,6 @@
 {
   "name": "watershot",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Clean-room Firefox MV3 webpage screenshot, local offline OCR, and agent-readable PDF extension",
   "type": "module",
